@@ -1,0 +1,59 @@
+{
+  "name": "asyncannon",
+  "version": "0.1.0",
+  "description": "Run concurrent async benchmarks and generate SVG performance reports.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asnowc/asyncannon.git"
+  },
+  "bin": {
+    "cannon": "./dist/bench-cli/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/bench.d.ts",
+      "default": "./dist/bench.js"
+    },
+    "./cli": "./dist/bench-cli/main.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check:type": "tsc --noEmit",
+    "check:fmt": "oxfmt --check",
+    "format": "oxfmt",
+    "test": " vitest run",
+    "check:publish": "pnpm publish --dry-run --no-git-checks"
+  },
+  "dependencies": {
+    "commander": "^15.0.0",
+    "echarts": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.83.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.15.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.30.1"
+}
