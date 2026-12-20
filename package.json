@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/asnowc/asyncannon.git"
+    "url": "git+https://github.com/eavidy/asyncannon.git"
   },
   "bin": {
     "cannon": "./dist/src/cli.js"
