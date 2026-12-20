@@ -1,5 +1,4 @@
-import type { AnalyzedSampleGroup, IntervalMetric } from "../../analyzer/sample_group.ts";
-import type { BenchManifest } from "../../collector/BenchCollector.ts";
+import type { AnalyzedSampleGroup, BenchManifest, IntervalMetric } from "asyncannon";
 
 /**
  * 报告区块，始终按此顺序渲染，选项只决定是否出现：
@@ -39,7 +38,7 @@ const INTERVAL_METRICS: readonly IntervalMetric[] = [
 const LATENCY_FIELDS = ["min", "p50", "p75", "p90", "p95", "p99", "p995", "p999", "max", "mean", "rme"] as const;
 /** 延迟统计字段，`rme` 为 95% 均值置信区间的相对半宽（%）。 */
 export type LatencyField = (typeof LATENCY_FIELDS)[number];
-
+/** @public */
 export const SVG_PRESETS = ["default", "compact", "throughput", "latency", "resource"] as const;
 export type SvgPreset = (typeof SVG_PRESETS)[number];
 
@@ -145,6 +144,7 @@ function assertKnown<T extends string>(kind: string, values: readonly string[], 
 
 /**
  * 以预设为基础合并显式选项。
+ * @public
  * @throws 预设、区块、指标或延迟字段名称无效时抛出，便于命令行直接报告错误。
  */
 export function resolveSvgReportOptions(options: SvgReportOptions = {}): ResolvedSvgReportOptions {
@@ -181,7 +181,7 @@ export type SvgReportInput = SvgReportOptions & {
   results: AnalyzedSampleGroup[];
   title?: string;
   /** 结果目录清单，提供 `environment` 区块的运行环境与测试参数。 */
-  manifest?: Pick<BenchManifest, "createdAt" | "params" | "meta" | "environment">;
+  manifest?: Pick<BenchManifest, "createdAt" | "params" | "meta" | "environment" | "mode">;
   notes?: string[];
 };
 

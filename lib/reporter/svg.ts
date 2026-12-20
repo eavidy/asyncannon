@@ -8,4 +8,4 @@ export type {
   SvgReportOptions,
   SvgSection,
 } from "./SvgReporter/options.ts";
-export { renderSvg } from "./SvgReporter/render.ts";
+export * from "./SvgReporter/render.ts";

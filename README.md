@@ -21,88 +21,72 @@
 
 ## 编写基准测试文件
 
-基准测试文件导出被测项工厂与配置，可由命令行运行，也可在文件内直接调用 `runUserBench`：
+基准测试文件导出 `BENCH_CONFIG` 和 `SERIES`，供 `cannon run` 加载：
 
 ```ts
-import { type GetBenchItem, runUserBench, type UserBenchConfig } from "asyncannon";
+import { type BenchSuiteUserConfig, defineBenchItem } from "asyncannon";
 
-export const BENCH_CONFIG: UserBenchConfig = {
-  benchName: "timer example",
+export const BENCH_CONFIG: BenchSuiteUserConfig = {
+  suiteName: "timer example",
   concurrency: [10, 50, 100], // 每档目标并发
   duration: 2000, // 每档测量时长（ms）
   warmupDuration: 100, // 预热时长（ms）
   intervalSample: 500, // CPU/内存采样间隔（ms）
-  benchDataDir: `./results/timer-${Date.now()}`,
-  report: { preset: "compact" }, // 可选：SVG 显示选项
+  resultDir: `./results/timer-${Date.now()}`,
+  meta: { delayScale: 1 },
 };
-export const SERIES = ["timer-1ms", "timer-2ms"];
-export const META = { delayScale: 1 };
-
-/** 为一个系列创建被测函数及其释放函数。 */
-const getBenchItem: GetBenchItem<typeof META> = async (series, meta) => {
-  const delay = (series === "timer-1ms" ? 1 : 2) * meta.delayScale;
-  return {
-    fn: () => new Promise<void>((resolve) => setTimeout(resolve, delay)),
-    close: async () => {},
-  };
-};
-export default getBenchItem;
-
-if (import.meta.main) {
-  await runUserBench(BENCH_CONFIG, { series: SERIES, meta: META, getBenchItem });
-}
+export const SERIES = [1, 2].map((delay) =>
+  defineBenchItem({
+    name: `timer-${delay}ms`,
+    run: () => new Promise<void>((resolve) => setTimeout(resolve, delay)),
+  }),
+);
 ```
 
-- `fn` 在正式测量前会以索引 `-1` 调用一次作为可用性检查；之后的调用索引从 `0` 递增。
-- `close` 在系列结束后调用，负责释放连接、连接池等资源；测量失败时也会调用。
-- `META` 会记录到清单并传给 `getBenchItem`，用于描述影响结果的业务参数。
-- `runUserBench` 在当前进程中依次运行所有系列；需要隔离 JIT、GC 与资源占用时使用命令行，每个系列运行在独立子进程中。
-- `BENCH_CONFIG.runtimeArgs` 可为每个系列的子进程追加运行时参数，例如 Deno 的 `["--config", "/path/to/deno.json"]`。
-  每个数组元素都是一个独立参数，放在默认运行时参数之后、入口文件之前；直接调用 `runUserBench` 时不生效。
-- 同进程运行（`runUserBench`）且运行时暴露了 gc（Deno：`--v8-flags=--expose-gc`；Node：`--expose-gc`）时，
-  每个系列在初始化之后、测量之前执行一次 gc；未暴露时不执行。命令行的每个系列在新进程中运行，无需手动 gc。
-  运行日志的头部会显示 gc 策略，是否执行了 gc 也会记录到结果清单与报告的环境信息。
+- 可选的 `setup` 在每个系列开始时调用一次，其返回值传给 `run(context, instance)` 和可选的 `teardown(instance)`。`run` 在测量前会先调用一次，以检查是否可用；测量失败时也会调用 `teardown`。
+- `BENCH_CONFIG.meta` 会记录到结果清单，用于描述影响结果的业务参数。
+- CLI 默认在独立子进程中运行各系列，可用 `BENCH_CONFIG.mode` 或 `--mode` 更改。
+- 子进程默认使用当前进程的可执行文件。可通过 `runtime` 指定其他可执行文件；`runtimeArgs` 原样传入并放在入口文件之前，不继承父进程的运行时参数。
 
 ## 命令行
 
-安装后使用包提供的 `asyncannon` 命令；Node.js 需要 26 或更新版本。
+安装后使用包提供的 `cannon` 命令；Node.js 需要 26 或更新版本。
 
 ```sh
 pnpm add -D asyncannon
-pnpm exec asyncannon --help
+pnpm exec cannon --help
 ```
 
-如果基准文件依赖 Deno API 或 Deno import map，请用 Deno 启动 CLI，以便每个子进程也使用 Deno：
-
 ```sh
-deno run -A npm:asyncannon run my.bench.ts
+deno run -A npm:asyncannon/cannon run my.bench.ts
 ```
 
 ### run：运行基准测试
 
 ```sh
 # 使用文件内配置运行全部系列，结束后生成 report.svg
-asyncannon run my.bench.ts
+cannon run my.bench.ts
 # 覆盖系列、并发档位、每档时长、预热与输出目录
-asyncannon run my.bench.ts -s timer-1ms -c 100,250 -d 2000 -w 100 -o results/tmp
+cannon run my.bench.ts -s timer-1ms -c 100,250 -d 2000 -w 100 -o results/tmp
 ```
 
-| 选项                       | 说明                                         |
-| -------------------------- | -------------------------------------------- |
-| `-s, --series <names>`     | 逗号分隔的系列，默认取文件导出的 `SERIES`    |
-| `-o, --out <dir>`          | 输出目录，默认取 `BENCH_CONFIG.benchDataDir` |
-| `-c, --concurrency <list>` | 逗号分隔的并发档位                           |
-| `-d, --duration <ms>`      | 每档测量时长                                 |
-| `-w, --warmup <ms>`        | 预热时长                                     |
-| `-i, --interval <ms>`      | CPU/内存采样间隔                             |
-| `-m, --meta <json>`        | 合并到 `META` 的 JSON 对象                   |
-| `--no-report`              | 只保存结果，不生成 SVG                       |
+| 选项                       | 说明                                          |
+| -------------------------- | --------------------------------------------- |
+| `-s, --series <names>`     | 逗号分隔的系列，默认取文件导出的 `SERIES`     |
+| `-o, --out <dir>`          | 输出目录，默认取 `BENCH_CONFIG.resultDir`     |
+| `-c, --concurrency <list>` | 逗号分隔的并发档位                            |
+| `-d, --duration <ms>`      | 每档测量时长                                  |
+| `-w, --warmup <ms>`        | 预热时长                                      |
+| `-i, --interval <ms>`      | CPU/内存采样间隔                              |
+| `-m, --meta <json>`        | 合并到 `BENCH_CONFIG.meta` 的 JSON 对象       |
+| `--no-report`              | 只保存结果，不生成 SVG                        |
+| `--mode <mode>`            | `subprocess`、`in-process` 或 `in-process-gc` |
 
-另支持下文的 [SVG 显示选项](#svg-显示选项)，与 `BENCH_CONFIG.report` 合并。
+另支持下文的 [SVG 显示选项](#svg-显示选项)。直接调用库只保存基准结果，可另行调用 `genResultSvgFromResultDir` 生成报告。
 
-- 每个系列在新进程中运行，系列之间互不影响，不需要手动 gc。
-- 输出目录中已有同名系列的结果时拒绝运行，避免覆盖。
-- 同一结果目录可分多次追加不同系列，但测试名称、参数或 meta 不一致时拒绝运行，保证结果可比。
+- `--mode` 优先于配置。默认 `subprocess` 为每个系列启动新进程；`in-process` 在 CLI 进程中运行所有系列；`in-process-gc` 还会在每个系列初始化后执行一次 GC，需要在启动运行时时暴露 GC（Node：`--expose-gc`，Deno：`--v8-flags=--expose-gc`）。
+- 相对的 `BENCH_CONFIG.resultDir`（默认 `.bench-data`）以基准文件所在目录为基准；命令行传入的相对 `--out` 则以当前工作目录为基准。输出目录须为空。
+- 每次运行覆盖结果清单，只登记本次成功的系列。
 - 单个系列失败只记录在汇总表中，不会中断其余系列；清单只登记成功的系列。
 - 运行日志按系列输出 setup、预热、每档成功数/失败数/ops/s、排空和 teardown
   耗时，失败操作只打印第一个错误，结束时输出汇总表。
@@ -110,13 +94,13 @@ asyncannon run my.bench.ts -s timer-1ms -c 100,250 -d 2000 -w 100 -o results/tmp
 ### report：为结果目录生成报告
 
 ```sh
-asyncannon report results/my-bench
+cannon report results/my-bench
 # 重新分析样本并覆盖
-asyncannon report results/my-bench --force
+cannon report results/my-bench --force
 # 使用预设并输出到另一个文件（相对结果目录）
-asyncannon report results/my-bench -p compact -o report.compact.svg
+cannon report results/my-bench -p compact -o report.compact.svg
 # 自定义区块与列
-asyncannon report results/my-bench --sections summary,latency --latency-columns p50,p99 --latency-sort p99
+cannon report results/my-bench --sections summary,latency --latency-columns p50,p99 --latency-sort p99
 ```
 
 - 已有报告且未指定任何显示选项时跳过。
@@ -187,7 +171,9 @@ asyncannon report results/my-bench --sections summary,latency --latency-columns 
 在代码中使用时，显式选项覆盖预设：
 
 ```ts
-import { genResultSvgFromResultDir, renderSvg } from "asyncannon";
+import { writeFile } from "node:fs/promises";
+import { genResultSvgFromResultDir } from "asyncannon";
+import { renderSvgString } from "asyncannon/report/svg";
 
 await genResultSvgFromResultDir("results/my-bench", {
   output: "report.latency.svg",
@@ -195,7 +181,7 @@ await genResultSvgFromResultDir("results/my-bench", {
 });
 
 // 已有分析结果时，也可以直接渲染
-await renderSvg({ path: "summary.svg", results, sections: ["summary", "throughput"] });
+await writeFile("summary.svg", await renderSvgString({ results, sections: ["summary", "throughput"] }));
 ```
 
 ## 结果目录
@@ -214,7 +200,7 @@ await renderSvg({ path: "summary.svg", results, sections: ["summary", "throughpu
 
 除上述流程外，各环节也可单独使用：
 
-- `ConcurrencyBench`：并发执行器。`runWidthCpuAndMemory({ fn, intervalSampleCPUAndMemory, collectorSuccess, collectorFailed, onProgress? })`
+- `runConcurrencyBench`：并发执行器。`runConcurrencyBench({ concurrency, fn, intervalSample, collectorSuccess, collectorFailed, onProgress? })`
   返回档位、计数与快照；收集器只需提供同步的 `push(sample)`，数组也可以。 成功与失败样本本身没有标志，应分别收集。
 - `openFileCollector(path)` / `writeFileSamples` / `readFileSamples` /
   `iterateFileSamples`：以二进制格式流式写入和读取样本。 文件收集器必须 `await close()` 或使用
@@ -222,20 +208,19 @@ await renderSvg({ path: "summary.svg", results, sections: ["summary", "throughpu
 - `BenchCollector`：读写结果目录中的清单、样本与结果。
 - `analyzeSampleGroup({ run, successSamples, failedSamples })`：按操作发起时间所在档位归组延迟，
   并计算正式测量窗口内的资源曲线与档位平均值。
-- `renderSvg` / `genResultSvgFromResultDir`：生成 SVG 报告。
+- `renderSvgString` / `genResultSvgFromResultDir`：生成 SVG 报告。
 
 ```ts
-import { ConcurrencyBench, type ConcurrencyBenchSample } from "asyncannon";
+import { runConcurrencyBench, type ConcurrencyBenchSample } from "asyncannon";
 
 const success: ConcurrencyBenchSample[] = [];
 const failed: ConcurrencyBenchSample[] = [];
-const result = await new ConcurrencyBench({
+const result = await runConcurrencyBench({
   concurrency: [1, 2, 1],
   duration: 200,
   warmupDuration: 50,
-}).runWidthCpuAndMemory({
   fn: () => new Promise<void>((resolve) => setTimeout(resolve, 1)),
-  intervalSampleCPUAndMemory: 50,
+  intervalSample: 50,
   collectorSuccess: success,
   collectorFailed: failed,
 });
@@ -274,7 +259,7 @@ console.log(result.stageSamples, success.length, failed.length);
   包含这些操作在后续 stage 或排空期间的完成结果。
 - 吞吐时间曲线按成功样本的完成时间计入快照区间，值为 `区间内成功完成样本数 / 区间秒数`。
   区间采用左闭右开，恰好在边界完成的样本进入下一区间。
-- 当前命令行和 `runUserBench` 文件流程只保存成功样本，stage 失败样本数为 0；
+- 当前命令行只保存成功样本，stage 失败样本数为 0；
   失败仍体现在运行总数及资源快照的失败完成计数中。
 
 ### 延迟、百分位与堆叠分布
@@ -328,7 +313,7 @@ console.log(result.stageSamples, success.length, failed.length);
 ## 限制
 
 - 失败的调用只计入失败结果，执行器仍按目标并发补发，没有失败次数上限，也不校验调用结果的内容。
-- 通过 `runUserBench` 或命令行运行时只保存成功样本；失败只体现在总数中，报告中的分档失败数为 0。
+- 通过命令行运行时只保存成功样本；失败只体现在总数中，报告中的分档失败数为 0。
 - 收集器抛出异常时仅记录日志并将目标并发设为 `0`，不会使返回的 Promise 拒绝；排空期间发生时，等待可能无法完成。
 - 被测函数持续返回立即兑现或拒绝的 Promise 时，补发形成的微任务链可能阻塞档位与采样计时器。
 - 调用方负责释放被测资源，以及文件收集器的最终刷新和关闭。
@@ -345,6 +330,8 @@ pnpm check:fmt
 pnpm check:publish
 ```
 
-`pnpm check:publish` 构建并预演发布，不上传到 npm。发布正式版本时，更新包版本并推送同名标签（例如 `v0.1.0`），GitHub Actions 会重新检查后发布。
+`pnpm check:publish` 构建并预演发布，不上传到 npm。正式发布时，更新包版本并推送提交，在 GitHub 的 **Actions → Publish → Run workflow** 中选择要发布的分支。工作流从包版本确定标签（例如 `v0.1.0`），确认远端没有同名标签后发布 npm；只有 npm 发布成功才会为本次发布的提交创建标签并推送到 GitHub。
+
+如果 npm 已发布成功但推送标签失败，先检查 GitHub 标签规则和权限，再为该次发布的提交补推标签；不要重新发布同一个 npm 版本。
 
 在 npm 的包设置中配置 GitHub Actions Trusted Publisher：填实际 GitHub 仓库所有者、仓库名和工作流文件名 `publish.yml`。如果 npm 上还没有这个包，先在已登录的交互式终端从本仓库运行 `pnpm publish` 完成首次发布，再配置 Trusted Publisher。

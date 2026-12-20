@@ -1,4 +1,4 @@
-import type { IntervalMetric } from "../../analyzer/sample_group.ts";
+import type { IntervalMetric } from "asyncannon";
 import type { SvgReportInput } from "./options.ts";
 import { LATENCY_LABELS } from "./options.ts";
 import type { RenderContext } from "./context.ts";
@@ -18,7 +18,7 @@ import {
 
 export function environmentSection({ layout }: RenderContext, manifest: SvgReportInput["manifest"]) {
   if (!manifest) return;
-  const { environment: env, params, meta } = manifest;
+  const { environment: env, params, meta, mode } = manifest;
   const concurrency = Array.isArray(params.concurrency) ? params.concurrency.join(" / ") : String(params.concurrency);
   const rows: [string, string][] = [];
   if (env) {
@@ -32,7 +32,7 @@ export function environmentSection({ layout }: RenderContext, manifest: SvgRepor
   rows.push([
     "Params",
     `concurrency ${concurrency} · ${params.duration} ms per stage · warmup ${params.warmupDuration ?? 0} ms · ` +
-      `sampling every ${params.intervalSample} ms${params.gc ? " · forced GC before each series" : ""}`,
+      `sampling every ${params.intervalSample} ms${mode === "in-process-gc" ? " · forced GC before each series" : ""}`,
   ]);
   if (meta && typeof meta === "object" && Object.keys(meta).length) {
     rows.push([

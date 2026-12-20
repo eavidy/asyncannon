@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import type { EChartsOption } from "echarts";
 import { resolveSvgReportOptions, type SvgReportInput } from "./options.ts";
 import { createRenderContext } from "./context.ts";
@@ -10,9 +8,10 @@ import { distributionSection } from "./latency.ts";
 
 /**
  * 使用 ECharts SSR 生成 SVG 字符串。显示哪些区块与信息由 {@link SvgReportOptions} 控制。
+ * @public
  * @throws 选项名称无效时抛出，见 {@link resolveSvgReportOptions}。
  */
-async function renderSvgString(input: Omit<SvgReportInput, "path">): Promise<string> {
+export async function renderSvgString(input: Omit<SvgReportInput, "path">): Promise<string> {
   const { results, manifest, title = "Concurrency benchmark" } = input;
   const notes = [...(input.notes ?? [])];
   let options = resolveSvgReportOptions(input);
@@ -114,11 +113,4 @@ async function renderSvgString(input: Omit<SvgReportInput, "path">): Promise<str
   } finally {
     chart.dispose();
   }
-}
-
-/** 生成 SVG 并写入 `input.path`，必要时创建父目录。 */
-export async function renderSvg(input: SvgReportInput): Promise<void> {
-  const svg = await renderSvgString(input);
-  await fs.mkdir(path.dirname(input.path), { recursive: true });
-  await fs.writeFile(input.path, svg);
 }

@@ -1,44 +1,41 @@
-import { fileURLToPath } from "node:url";
-import { type GetBenchItem, runUserBench, type BenchSuiteConfig } from "asyncannon";
+import { type BenchSuiteUserConfig, defineBenchItem } from "asyncannon";
 
-const RESULT_DIR = getReportDirectory(import.meta);
-
-export const BENCH_CONFIG: BenchSuiteConfig = {
+export const BENCH_CONFIG: BenchSuiteUserConfig = {
   suiteName: "PostgreSQL client query",
-  duration: 1200,
+  duration: 250,
   concurrency: [25, 100, 200, 400],
   intervalSample: 500,
   warmupDuration: 100,
-  benchDataDir: RESULT_DIR,
-  args: ["-c", fileURLToPath(new URL("../deno.json", import.meta.url))],
+
+  resultDir: "./.benchResult",
+  runtime: "tsx",
+  mode: "subprocess",
+
+  meta: {
+    poolSize: 4,
+    maxPipeline: 100,
+    queryName: "selectArgs",
+  },
 };
 
-export const SERIES: Library[] = ["@asla/pg", "@asla/pg-node", "postgres", "pg", "fake2"];
-export const META: Meta = {
-  poolSize: 4,
-  maxPipeline: 100,
-  // queryName: "select",
-  // queryName: "dynamicQuery",
-  queryName: "selectArgs",
-};
-
-const getBatch: GetBenchItem<Meta> = async function getBatch(name: string, meta: Meta) {
-  const { queryName } = meta;
-  const lib = await loadLibrary(name);
-  const pool = await lib.createPool(meta);
-  const queryFn = lib[queryName].bind(undefined, pool);
-
-  return {
-    fn: queryFn,
-    close: () => lib.closePool(pool),
-  };
-};
-export default getBatch;
-
-if (import.meta.main) {
-  await runUserBench<Meta>(BENCH_CONFIG, {
-    series: SERIES,
-    getBenchItem: getBatch,
-    meta: META,
-  });
+export const SERIES = [
+  defineBenchItem({
+    name: "postgres",
+    async setup(): Promise<number> {
+      return randomInt(50);
+    },
+    async run(_context, _data) {
+      return new Promise<void>((resolve) => setTimeout(resolve, randomInt(50)));
+    },
+    async teardown(_data) {},
+  }),
+  defineBenchItem({
+    name: "pg",
+    async run() {
+      return new Promise<void>((resolve) => setTimeout(resolve, randomInt(50)));
+    },
+  }),
+];
+function randomInt(max: number) {
+  return Math.floor(Math.random() * max);
 }

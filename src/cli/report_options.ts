@@ -1,11 +1,6 @@
-import { type Command, Option } from "commander";
-import {
-  type IntervalMetric,
-  type LatencyField,
-  SVG_PRESETS,
-  type SvgReportOptions,
-  type SvgSection,
-} from "../bench.ts";
+import { Command, Option } from "commander";
+import type { IntervalMetric } from "asyncannon";
+import { type LatencyField, SVG_PRESETS, type SvgReportOptions, type SvgSection } from "asyncannon/report/svg";
 import { jsonObject, list } from "./cli_args.ts";
 
 /** 命令行中与 SVG 显示相关的选项，名称在生成报告时由 resolveSvgReportOptions 校验。 */

@@ -1,11 +1,12 @@
 import type { BarSeriesOption, LineSeriesOption } from "echarts";
 import {
   type AnalyzedSampleGroup,
+  cpuIntervals,
+  type CpuMetric,
   type InstantMetric,
   type IntervalMetric,
   snapshotMetric,
-} from "../../analyzer/sample_group.ts";
-import { cpuIntervals, type CpuMetric } from "../../analyzer/resource_usage.ts";
+} from "asyncannon";
 import type { RenderContext } from "./context.ts";
 import {
   BETTER_HINT,

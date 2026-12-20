@@ -1,10 +1,8 @@
 import path from "node:path";
 import fs from "node:fs/promises";
-import { BenchCollector } from "../collector/BenchCollector.ts";
-import { type AnalyzedSampleGroup, analyzeSampleGroup } from "../analyzer/sample_group.ts";
-import { renderSvg, type SvgReportOptions } from "./SvgReporter.ts";
-
-export const REPORT_SVG_NAME = "report.svg";
+import { type AnalyzedSampleGroup, analyzeSampleGroup, BenchCollector } from "asyncannon";
+import { renderSvgString } from "./render.ts";
+import { SvgReportOptions } from "./options.ts";
 
 export type GenSvgOptions = {
   /** 忽略已缓存的 `.report.json` 分析结果并重新分析，默认 false。 */
@@ -44,11 +42,14 @@ export async function genResultSvgFromResultDir(dir: string, options: GenSvgOpti
     await fs.writeFile(analysisFilePath, JSON.stringify(analysis));
     group.push(analysis);
   }
-  const svgPath = path.resolve(dir, options.output ?? REPORT_SVG_NAME);
-  await renderSvg({ ...options.report, path: svgPath, results: group, title: manifest.benchName, manifest });
+  const svgPath = path.resolve(dir, options.output ?? "report.svg");
+
+  const svg = await renderSvgString({ ...options.report, results: group, title: manifest.benchName, manifest });
+  await fs.mkdir(path.dirname(svgPath), { recursive: true });
+  await fs.writeFile(svgPath, svg);
   return svgPath;
 }
-export function fileExists(filePath: string): Promise<boolean> {
+function fileExists(filePath: string): Promise<boolean> {
   return fs.access(filePath).then(
     () => true,
     () => false,

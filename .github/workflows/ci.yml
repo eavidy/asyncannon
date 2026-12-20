@@ -12,14 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/setup@v3
         with:
-          node-version: 26
-      - uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+          require-lockfile: true
       - run: pnpm check:type
+        if: always()
       - run: pnpm check:fmt
+        if: always()
+      - run: pnpm test
       - run: pnpm check:publish
+        if: always()

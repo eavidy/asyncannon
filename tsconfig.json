@@ -8,9 +8,10 @@
     "skipLibCheck": true,
     "rewriteRelativeImportExtensions": true,
     "paths": {
-      "asyncannon": ["./src/bench.ts"]
+      "asyncannon": ["./lib/mod.ts"],
+      "asyncannon/report/svg": ["./lib/reporter/svg.ts"]
     },
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
+  "include": ["./src", "./lib", "./test"]
 }

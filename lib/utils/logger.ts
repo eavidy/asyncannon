@@ -1,6 +1,5 @@
 import type { ProgressEvent } from "../ConcurrencyBench.ts";
 import type { ConcurrencyBenchResultWithCPUAndMemory } from "../types/bench_result.ts";
-import type { GcMode } from "../run.ts";
 
 export type SeriesSummary = {
   name: string;
@@ -85,32 +84,6 @@ export function createBenchLogger(indent = "  "): BenchLogger {
 }
 function pad(value: string | number, width: number) {
   return String(value).padEnd(width);
-}
-
-const GC_MODE_TEXT: Record<GcMode, string> = {
-  "before-each": "before each series",
-  isolated: "not needed (each series runs in a new process)",
-  unavailable: "unavailable (Deno: --v8-flags=--expose-gc, Node: --expose-gc)",
-};
-
-export function printBenchHeader(input: {
-  benchName: string;
-  series: string[];
-  concurrency: number | number[];
-  duration: number;
-  warmupDuration?: number;
-  intervalSample: number;
-  meta?: unknown;
-  gc: GcMode;
-}) {
-  const concurrency = typeof input.concurrency === "number" ? [input.concurrency] : input.concurrency;
-  console.log(`\nBenchmark: ${input.benchName}`);
-  console.log(`  series       ${input.series.join(", ")}`);
-  console.log(`  concurrency  ${concurrency.join(", ")} (${formatMs(input.duration)} each)`);
-  console.log(`  warmup       ${formatMs(input.warmupDuration ?? 0)}`);
-  console.log(`  sampling     every ${formatMs(input.intervalSample)}`);
-  console.log(`  gc           ${GC_MODE_TEXT[input.gc]}`);
-  if (input.meta !== undefined) console.log(`  meta         ${JSON.stringify(input.meta)}`);
 }
 
 export function printSeriesTitle(index: number, total: number, name: string) {

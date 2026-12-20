@@ -1,19 +1,16 @@
 import type { ConcurrencyBenchResultWithCPUAndMemory, ConcurrencyBenchSample } from "./types/bench_result.ts";
 import { createSnapshot } from "./collector/BenchCollector.ts";
 import { cpuUsage, memoryUsage } from "node:process";
-import { ConcurrencyRunner } from "./runner/ConcurrencyRunner.ts";
-import { BenchParams, runBench, StageEndInfo, WarmupEndInfo } from "./runner/runBench.ts";
+import { ConcurrencyRunner } from "./ConcurrencyBench/ConcurrencyRunner.ts";
+import { BenchParams, runBenchItem, StageEndInfo, WarmupEndInfo } from "./ConcurrencyBench/runBenchItem.ts";
 
 /**
  * @public
  * @since 0.0.1
  */
 export type ConcurrencyStage = { value: number; duration: number };
-/**
- * @public
- * @since 0.0.1
- */
-export type BenchRunParams = {
+
+type BenchRunParams = {
   name?: string;
   /** 每档测量毫秒数，默认 3000。 */
   duration?: number;
@@ -27,10 +24,13 @@ export type BenchRunParams = {
  * @public
  * @since 0.0.1
  */
-export type RunBenchItemConfig = {
+export type BenchItemRunConfig = BenchRunParams & {
   fn: (index: number) => Promise<unknown>;
-  /** 定时采样间隔 */
-  intervalSample: number;
+  /**
+   * 定时采样间隔
+   * CPU/内存快照按 intervalSample 指定的毫秒间隔采集，包含预热和最终排空
+   */
+  intervalSample?: number;
   collectorSuccess: BenchSampleCollector;
   collectorFailed: BenchSampleCollector;
   /** 进度回调，省略时不输出任何日志。 */
@@ -50,19 +50,19 @@ export interface BenchSampleCollector {
  *
  * 正式操作按成功或失败分别向两个收集器投递 `[startTime, endTime]`，
  * 时间单位为毫秒。操作失败不终止测量，也不会使返回的 Promise 拒绝。
- * CPU/内存快照按 intervalSampleCPUAndMemory 指定的毫秒间隔采集，包含预热和最终排空；
  * 预热结束、每档开始（并发调整之后）和停止补发时会立即补采一次；定时器不随之重新对齐。
  *
  * 当前收集器异常仅记录日志并将目标并发设为 0，不会作为返回 Promise 的拒绝原因；
  * 后续档位仍可能恢复派发，排空期间的收集器异常可能导致等待无法完成。
  * 持续立即兑现或拒绝的 fn 可能使阶段计时器饥饿。
  * 调用方负责连接释放以及文件收集器的最终刷新和关闭。
+ * @public
  */
 export async function runConcurrencyBench(
-  options: BenchRunParams & RunBenchItemConfig,
+  options: BenchRunParams & BenchItemRunConfig,
 ): Promise<ConcurrencyBenchResultWithCPUAndMemory> {
   const benchRunParams = normalize(options);
-  const { fn, intervalSample: intervalSampleCPUAndMemory, collectorSuccess, collectorFailed, onProgress } = options;
+  const { fn, intervalSample, collectorSuccess, collectorFailed, onProgress } = options;
   await fn(-1); // 测试调用
   const runner = new ConcurrencyRunner(fn);
 
@@ -85,11 +85,12 @@ export async function runConcurrencyBench(
     data.successCount.push(runner.successCount);
     data.errorCount.push(runner.errorCount);
   };
-  const timer = setInterval(snapshot, intervalSampleCPUAndMemory);
+  let timer: NodeJS.Timeout | undefined;
+  if (intervalSample) timer = setInterval(snapshot, intervalSample);
   let warmupEndOperationIndex: number = 0;
   let errorReported = false;
   try {
-    const result = await runBench(runner, benchRunParams, {
+    const result = await runBenchItem(runner, benchRunParams, {
       onWarmupEnd: (info) => {
         warmupEndOperationIndex = runner.nextOperationIndex;
         onProgress?.({ type: "warmup-end", data: info });
@@ -117,7 +118,7 @@ export async function runConcurrencyBench(
     snapshot();
     return { ...result, snapshot: intervalSampleData };
   } finally {
-    clearInterval(timer);
+    if (timer) clearInterval(timer);
   }
 }
 

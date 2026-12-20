@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import process from "node:process";
-import { REPORT_SVG_NAME } from "./bench.ts";
 import { integer, integerList, jsonObject, list } from "./cli/cli_args.ts";
-import { runCommand, type RunOptions } from "./cli/run_command.ts";
+import { BENCH_RUN_MODES, runCommand, type RunOptions } from "./cli/run_command.ts";
 import { reportCommand, type ReportOptions } from "./cli/report_command.ts";
 import { addSvgReportOptions } from "./cli/report_options.ts";
 
@@ -16,42 +15,40 @@ import { addSvgReportOptions } from "./cli/report_options.ts";
 */
 
 function createCli(): Command {
-  const program = new Command("asyncannon")
+  const program = new Command("cannon")
     .description("Run concurrency benchmarks and generate SVG reports.")
     .showHelpAfterError();
 
   addSvgReportOptions(
     program
       .command("run")
-      .description("Run a benchmark file; each series runs in its own child process.")
-      .argument("<file>", "benchmark module exporting default getBenchItem, BENCH_CONFIG and SERIES")
+      .description("Run a benchmark file; by default each series runs in its own child process.")
+      .argument("<file>", "benchmark module exporting BENCH_CONFIG and SERIES")
       .option("-s, --series <names>", "comma separated series (default: SERIES of the module)", list)
-      .option("-o, --out <dir>", "output directory (default: BENCH_CONFIG.benchDataDir)")
+      .option("-o, --out <dir>", "output directory (default: BENCH_CONFIG.resultDir)")
       .option("-c, --concurrency <list>", "comma separated concurrency stages", integerList(1))
       .option("-d, --duration <ms>", "duration of each concurrency stage", integer(1))
       .option("-w, --warmup <ms>", "warmup duration", integer(0))
       .option("-i, --interval <ms>", "CPU/memory sampling interval", integer(1))
-      .option("-m, --meta <json>", "JSON merged into the module META", jsonObject)
+      .option("-m, --meta <json>", "JSON merged into BENCH_CONFIG.meta", jsonObject)
+      .addOption(
+        new Option("--mode <mode>", "execution mode (default: BENCH_CONFIG.mode or subprocess)").choices(
+          BENCH_RUN_MODES,
+        ),
+      )
       .option("--no-report", "skip SVG report generation"),
-  ).action(async (file: string, options: RunOptions) => {
-    if (!(await runCommand(file, options))) process.exitCode = 1;
-  });
+  ).action((file: string, options: RunOptions) => runCommand(file, options));
 
   addSvgReportOptions(
     program
       .command("report")
-      .description(`Generate ${REPORT_SVG_NAME} for a result directory.`)
+      .description(`Generate SVG report for a result directory.`)
       .argument("<dir>", "benchmark output directory")
-      .option("-o, --output <file>", `SVG output path relative to <dir> (default: ${REPORT_SVG_NAME})`)
+      .option("-o, --output <file>", `SVG output path relative to <dir> (default: report.svg)`)
       .option("-f, --force", "re-analyze samples and overwrite the report even if it already exists"),
   ).action((dir: string, options: ReportOptions) => reportCommand(dir, options));
 
   return program;
 }
 
-await createCli()
-  .parseAsync(process.argv)
-  .catch((error: unknown) => {
-    console.error(`error: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  });
+await createCli().parseAsync(process.argv);

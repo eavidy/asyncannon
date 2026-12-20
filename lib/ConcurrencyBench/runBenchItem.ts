@@ -9,8 +9,8 @@ export type BenchParams = {
   stages: ConcurrencyStage[];
 };
 
-export async function runBench(runner: ConcurrencyRunner, settings: BenchParams, options: RunOptions) {
-  const { onWarmupEnd, onSampleFailed, onSampleSuccess } = options;
+export async function runBenchItem(runner: ConcurrencyRunner, settings: BenchParams, listeners: Listeners) {
+  const { onWarmupEnd, onSampleFailed, onSampleSuccess } = listeners;
   let runStartSnapshot: OperationRunnerContext;
   let warmupResult: { concurrency: number; iterations: number; duration: number };
   if (settings.warmupDuration <= 0 || settings.warmupConcurrency <= 0) {
@@ -53,9 +53,9 @@ export async function runBench(runner: ConcurrencyRunner, settings: BenchParams,
     const concurrency = stage.value;
     stageSamples.push({ concurrency, startTime: i === 0 ? startTime : performance.now() });
     runner.updateConcurrency(concurrency);
-    options.onStageStart?.(i);
+    listeners.onStageStart?.(i);
     await new Promise<void>((resolve) => setTimeout(resolve, stage.duration));
-    options.onStageEnd?.({
+    listeners.onStageEnd?.({
       index: i,
       total: stages.length,
       concurrency,
@@ -68,7 +68,7 @@ export async function runBench(runner: ConcurrencyRunner, settings: BenchParams,
   }
   runner.targetConcurrency = 0;
   const endTime = performance.now();
-  await options.onRunEnd?.();
+  await listeners.onRunEnd?.();
   await runner.waitClear();
   const clearTime = performance.now();
   return {
@@ -83,7 +83,7 @@ export async function runBench(runner: ConcurrencyRunner, settings: BenchParams,
     name: settings.name,
   };
 }
-type RunOptions = {
+type Listeners = {
   onSampleFailed?: (sample: ConcurrencyBenchSample, index: number, error: unknown) => void;
   onSampleSuccess?: (sample: ConcurrencyBenchSample, index: number) => void;
   onWarmupEnd?: (info: WarmupEndInfo) => Promise<void> | void;

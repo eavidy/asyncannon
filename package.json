@@ -8,7 +8,7 @@
     "url": "git+https://github.com/asnowc/asyncannon.git"
   },
   "bin": {
-    "cannon": "./dist/bench-cli/main.js"
+    "cannon": "./dist/src/cli.js"
   },
   "files": [
     "dist",
@@ -17,11 +17,8 @@
   ],
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./dist/bench.d.ts",
-      "default": "./dist/bench.js"
-    },
-    "./cli": "./dist/bench-cli/main.js"
+    ".": "./dist/lib/mod.js",
+    "./report/svg": "./dist/lib/reporter/svg.js"
   },
   "publishConfig": {
     "access": "public",
@@ -32,7 +29,8 @@
     "check:type": "tsc --noEmit",
     "check:fmt": "oxfmt --check",
     "format": "oxfmt",
-    "test": " vitest run",
+    "test": "pnpm run build && vitest run",
+    "prepack": "pnpm run build",
     "check:publish": "pnpm publish --dry-run --no-git-checks"
   },
   "dependencies": {
@@ -42,6 +40,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "oxfmt": "^0.83.0",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

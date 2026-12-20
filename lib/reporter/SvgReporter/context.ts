@@ -1,5 +1,4 @@
-import type { AnalyzedSampleGroup } from "../../analyzer/sample_group.ts";
-import { type ResourceWindow, resourceWindow } from "../../analyzer/resource_usage.ts";
+import { type AnalyzedSampleGroup, type ResourceWindow, resourceWindow } from "asyncannon";
 import type { ReportLayout } from "./layout.ts";
 import type { ResolvedSvgReportOptions } from "./options.ts";
 

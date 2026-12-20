@@ -1,5 +1,5 @@
 import type { BarSeriesOption } from "echarts";
-import type { AnalyzedSampleGroup } from "../../analyzer/sample_group.ts";
+import type { AnalyzedSampleGroup } from "asyncannon";
 import type { RenderContext } from "./context.ts";
 import { BETTER_HINT, CHART_HEIGHT, CONTENT_WIDTH, FONT, format, MARGIN, MUTED_COLOR } from "./layout.ts";
 

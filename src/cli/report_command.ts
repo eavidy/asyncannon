@@ -1,6 +1,6 @@
 import path from "node:path";
-import fs from "node:fs/promises";
-import { BenchCollector, genResultSvgFromResultDir, REPORT_SVG_NAME, resolveSvgReportOptions } from "../bench.ts";
+import { BenchCollector, genResultSvgFromResultDir } from "asyncannon";
+import { resolveSvgReportOptions } from "asyncannon/report/svg";
 import { type SvgReportCliOptions, toSvgReportOptions } from "./report_options.ts";
 
 export type ReportOptions = SvgReportCliOptions & { force?: boolean; output?: string };
@@ -16,20 +16,7 @@ export async function reportCommand(dir: string, options: ReportOptions) {
   const manifest = await new BenchCollector(resultDir).readManifest();
   if (!manifest?.series.length) throw new Error(`No benchmark results found in ${resultDir}`);
 
-  const svgPath = path.resolve(resultDir, options.output ?? REPORT_SVG_NAME);
-  const customized = Object.keys(report).length > 0;
-  if (
-    !options.force &&
-    !customized &&
-    (await fs.access(svgPath).then(
-      () => true,
-      () => false,
-    ))
-  ) {
-    console.log(`skip      ${svgPath} (exists, use --force or display options to regenerate)`);
-    return;
-  }
   const start = performance.now();
-  await genResultSvgFromResultDir(resultDir, { force: options.force, output: svgPath, report });
+  const svgPath = await genResultSvgFromResultDir(resultDir, { force: options.force, report });
   console.log(`generated ${svgPath} (${Math.round(performance.now() - start)}ms)`);
 }
