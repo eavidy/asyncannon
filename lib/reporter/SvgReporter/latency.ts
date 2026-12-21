@@ -55,29 +55,23 @@ export function distributionSection(context: RenderContext) {
     });
     const top = layout.top + 20;
     const left = MARGIN + nameWidth;
-    const gridIndex = layout.grids.length;
     layout.grid(
       { left, top, width: CONTENT_WIDTH - nameWidth - 64, height },
       {
         type: "value",
         min: origin,
         max,
-        splitNumber: 6,
         axisLabel: {
           formatter: (value: number) => format(value),
-          showMinLabel: true,
-          showMaxLabel: false,
-          hideOverlap: true,
         },
       },
       {
         type: "category",
-        inverse: true,
         data: results.map((result) => result.name),
-        axisLabel: { interval: 0, width: nameWidth - 12, overflow: "truncate" },
+        axisLabel: { width: nameWidth - 12 },
       },
       // Stacks retain absolute percentile endpoints; the axis clips the part below the stage minimum.
-      stackedSeries(results, colors, bars, gridIndex, points.length, "right"),
+      stackedSeries(results, colors, bars, points.length, "right"),
     );
     bars.forEach((bar, index) => {
       if (bar?.total != null) return;

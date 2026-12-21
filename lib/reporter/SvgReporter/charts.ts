@@ -1,4 +1,4 @@
-import type { BarSeriesOption, LineSeriesOption } from "echarts";
+import type { BarSeries, LineSeries } from "./chart.ts";
 import {
   type AnalyzedSampleGroup,
   cpuIntervals,
@@ -96,24 +96,20 @@ function stageBars(
       {
         type: "category",
         data: results.map((result) => result.name),
-        axisLabel: { interval: 0, width: Math.max(24, plotWidth / results.length - 8), overflow: "truncate" },
+        axisLabel: { width: Math.max(24, plotWidth / results.length - 8) },
       },
       { type: "value", min: 0, max, axisLabel: { formatter: (value: number) => format(value) } },
-      results.map((result, series): BarSeriesOption => ({
+      results.map((result, series): BarSeries => ({
         name: result.name,
         type: "bar",
         barMaxWidth: 48,
-        barGap: "-100%",
         itemStyle: { color: colors[series] },
         label: {
           show: true,
-          position: "top",
-          fontSize: 10,
-          lineHeight: 14,
           color: MUTED_COLOR,
           formatter: () => labels[stage][series],
         },
-        data: results.map((_, category) => (category === series ? (stages[stage][series].value ?? "-") : "-")),
+        data: results.map((_, category) => (category === series ? (stages[stage][series].value ?? null) : null)),
       })),
     );
     stages[stage].forEach(({ value }, series) => {
@@ -196,17 +192,16 @@ function resourceBar(
     {
       type: "category",
       data: results.map((result) => result.name),
-      axisLabel: { interval: 0, width: Math.max(24, (rect.width - 64) / results.length - 8), overflow: "truncate" },
+      axisLabel: { width: Math.max(24, (rect.width - 64) / results.length - 8) },
     },
     { type: "value", min: 0 },
-    results.map((result, index): BarSeriesOption => ({
+    results.map((result, index): BarSeries => ({
       name: result.name,
       type: "bar",
       barMaxWidth: 56,
-      barGap: "-100%",
       itemStyle: { color: colors[index] },
-      label: { show: true, position: "top", formatter: () => format(value(index)), color: MUTED_COLOR },
-      data: results.map((_, category) => (category === index ? (value(index) ?? "-") : "-")),
+      label: { show: true, formatter: () => format(value(index)), color: MUTED_COLOR },
+      data: results.map((_, category) => (category === index ? value(index) : null)),
     })),
   );
 }
@@ -233,7 +228,7 @@ export function cpuSection(context: RenderContext) {
         { left: MARGIN + 60, top: layout.top + 24, width: CONTENT_WIDTH - 72, height: CHART_HEIGHT },
         { type: "value", min: warmupSeconds, axisLabel: { formatter: (value: number) => `${format(value, 3)}s` } },
         { type: "value", min: 0, name: unit },
-        results.map((result, index): LineSeriesOption => {
+        results.map((result, index): LineSeries => {
           // Each value describes the whole preceding interval, not a cumulative CPU counter.
           const points = intervals[index].flatMap((interval) => [
             [interval.startSeconds + warmupSeconds, interval[metric]],
@@ -245,15 +240,8 @@ export function cpuSection(context: RenderContext) {
             step: "end",
             showSymbol: false,
             lineStyle: { color: colors[index], type: "dashed", width: 1 },
-            itemStyle: { color: colors[index] },
             data: points,
-            markLine: {
-              silent: true,
-              symbol: "none",
-              label: { show: false },
-              data: result.stages.slice(1).map((stage) => ({ xAxis: stage.startSeconds + warmupSeconds })),
-              lineStyle: { color: colors[index], type: "dashed" },
-            },
+            boundaries: result.stages.slice(1).map((stage) => stage.startSeconds + warmupSeconds),
           };
         }),
       );
@@ -301,7 +289,7 @@ function metricSeries(
   metric: IntervalMetric,
   color: string,
   warmupSeconds: number,
-): LineSeriesOption {
+): LineSeries {
   const { stages, intervalSample } = result;
   const points = intervalSample.seconds.map((seconds, i) => [seconds + warmupSeconds, intervalSample[metric][i]]);
   if (isInstantMetric(metric)) {
@@ -313,17 +301,9 @@ function metricSeries(
     type: "line",
     // 在途数是离散采样值，显示采样点以免被误读为连续测量
     showSymbol: metric === "inFlight",
-    symbolSize: 4,
     lineStyle: metric === "cpu" ? { color, type: "dashed", width: 1 } : { color },
-    itemStyle: { color },
     data: points,
-    markLine: {
-      silent: true,
-      symbol: "none",
-      label: { show: false },
-      data: stages.slice(1).map((stage) => ({ xAxis: stage.startSeconds + warmupSeconds })),
-      lineStyle: { color, type: "dashed" },
-    },
+    boundaries: stages.slice(1).map((stage) => stage.startSeconds + warmupSeconds),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { BarSeriesOption } from "echarts";
+import type { BarSeries } from "./chart.ts";
 import type { AnalyzedSampleGroup } from "asyncannon";
 import type { RenderContext } from "./context.ts";
 import { BETTER_HINT, CHART_HEIGHT, CONTENT_WIDTH, FONT, format, MARGIN, MUTED_COLOR } from "./layout.ts";
@@ -9,18 +9,16 @@ export function stackedSeries(
   results: AnalyzedSampleGroup[],
   colors: string[],
   bars: (StackedBar | undefined)[],
-  gridIndex: number,
   shadeCount: number,
   labelPosition: "top" | "right",
-): BarSeriesOption[] {
+): BarSeries[] {
   return results.flatMap((result, index) => {
     const bar = bars[index];
     if (!bar || bar.total === null) return [];
-    return bar.segments.map((segment, part): BarSeriesOption => ({
+    return bar.segments.map((segment, part): BarSeries => ({
       name: result.name,
       type: "bar",
-      stack: `grid-${gridIndex}-series-${index}`,
-      barGap: "-100%",
+      stack: `series-${index}`,
       barMaxWidth: labelPosition === "right" ? 16 : 48,
       itemStyle: {
         color: colors[index],
@@ -30,13 +28,10 @@ export function stackedSeries(
       },
       label: {
         show: part === bar.segments.length - 1,
-        position: labelPosition,
         color: MUTED_COLOR,
-        opacity: 1,
-        fontSize: 10,
         formatter: () => format(bar.total),
       },
-      data: results.map((_, category) => (category === index ? segment.value : "-")),
+      data: results.map((_, category) => (category === index ? segment.value : null)),
     }));
   });
 }
@@ -74,20 +69,18 @@ export function stageStackedBars(
       font: `bold 12px ${FONT}`,
     });
     const plotWidth = width - 60;
-    const gridIndex = layout.grids.length;
     layout.grid(
       { left: left + 48, top: rowTop + 28, width: plotWidth, height: CHART_HEIGHT },
       {
         type: "category",
         data: results.map((result) => result.name),
-        axisLabel: { interval: 0, width: Math.max(24, plotWidth / results.length - 8), overflow: "truncate" },
+        axisLabel: { width: Math.max(24, plotWidth / results.length - 8) },
       },
       { type: "value", min: 0, max, axisLabel: { formatter: (value: number) => format(value) } },
       stackedSeries(
         results,
         colors,
         data.map((stages) => stages[stage]),
-        gridIndex,
         segmentLabels.length,
         "top",
       ),
