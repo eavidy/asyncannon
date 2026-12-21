@@ -5,7 +5,7 @@
 
 - 被测对象是任意返回 Promise 的函数，工具本身不关心调用内容。
 - 执行器只依赖 Promise、定时器和 `node:process`，可在 Deno 或支持 TypeScript 的 Node 工具链中运行。
-- SVG 报告使用 ECharts 服务端渲染，依赖 `echarts`；命令行依赖 `commander`。
+- SVG 报告使用 Chartist 服务端渲染，依赖 `chartist`，不需要浏览器或 Canvas；命令行依赖 `commander`。
 
 ## 核心概念
 

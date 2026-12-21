@@ -1,13 +1,15 @@
-import type { EChartsOption } from "echarts";
+import { node, type SceneNode } from "chartist";
+import { renderToString } from "chartist/server";
+import { seriesColor } from "./chart.ts";
 import { resolveSvgReportOptions, type SvgReportInput } from "./options.ts";
 import { createRenderContext } from "./context.ts";
-import { FONT, MARGIN, MUTED_COLOR, ReportLayout, seriesColor, WIDTH } from "./layout.ts";
+import { MARGIN, ReportLayout, WIDTH } from "./layout.ts";
 import { cpuSection, isInstantMetric, resourceSection, throughputSection, timelineSection } from "./charts.ts";
 import { environmentSection, latencySection, notesSection, summarySection } from "./tables.ts";
 import { distributionSection } from "./latency.ts";
 
 /**
- * 使用 ECharts SSR 生成 SVG 字符串。显示哪些区块与信息由 {@link SvgReportOptions} 控制。
+ * 使用 Chartist SSR 生成 SVG 字符串。显示哪些区块与信息由 {@link SvgReportOptions} 控制。
  * @public
  * @throws 选项名称无效时抛出，见 {@link resolveSvgReportOptions}。
  */
@@ -27,7 +29,6 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
     notes.push("ArrayBuffer memory unavailable (N/A): the runtime reported 0 (Deno counts it in external memory).");
   }
   const sections = new Set(options.sections);
-  const { init } = await import("echarts");
   const colors = results.map((_, index) => seriesColor(index));
   const layout = new ReportLayout();
   // 时间轴从预热开始计时；优先使用配置的预热时长，使各系列和档位边界对齐
@@ -44,7 +45,7 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
   });
 
   layout.top = 20;
-  layout.text(title, { font: `bold 20px ${FONT}` });
+  layout.text(title, { fontSize: 20, bold: true });
   layout.top += 28;
   const operationMetrics = options.metrics.filter((metric) => metric === "inFlight" || metric === "ops");
   const memoryMetrics = options.metrics.filter((metric) => isInstantMetric(metric) && metric !== "inFlight");
@@ -56,7 +57,6 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
     `Formal measurement only${
       hasTimeline ? "; resource timelines start at the end of warmup, dashed lines mark stage boundaries" : ""
     }.`,
-    { color: MUTED_COLOR },
   );
   layout.top += 24;
   if (sections.has("environment")) environmentSection(context, manifest);
@@ -85,32 +85,20 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
   if (sections.has("notes")) notesSection(context, notes);
   layout.top += 20;
 
-  const legendNames = new Set(layout.series.map((series) => series.name));
-  const option: EChartsOption = {
-    animation: false,
-    backgroundColor: "#fff",
-    color: colors,
-    textStyle: { fontFamily: FONT },
-    legend:
-      hasCharts && legendNames.size > 0
-        ? {
-            data: results.map((result) => result.name).filter((name) => legendNames.has(name)),
-            top: legendTop,
-            left: MARGIN,
-            right: MARGIN,
-          }
-        : { show: false },
-    grid: layout.grids,
-    xAxis: layout.xAxes,
-    yAxis: layout.yAxes,
-    series: layout.series,
-    graphic: layout.graphics,
-  };
-  const chart = init(null, undefined, { renderer: "svg", ssr: true, width: WIDTH, height: layout.top });
-  try {
-    chart.setOption(option);
-    return chart.renderToSVGString();
-  } finally {
-    chart.dispose();
+  const legend: SceneNode[] = [];
+  if (hasCharts) {
+    const entries = results.flatMap((result, index) =>
+      layout.seriesNames.has(result.name) ? [{ name: result.name, index }] : [],
+    );
+    entries.forEach(({ name, index }, i) => {
+      const x = MARGIN + (i % 4) * ((WIDTH - 2 * MARGIN) / 4);
+      const y = legendTop + Math.floor(i / 4) * 24;
+      legend.push(node("rect", { x, y: y + 3, width: 12, height: 9, rx: 2, fill: colors[index] }));
+      legend.push(node("text", { x: x + 19, y: y + 12, "font-size": 12 }).text(name));
+    });
   }
+  let svg = node("svg", { width: WIDTH, height: layout.top, viewBox: `0 0 ${WIDTH} ${layout.top}`, role: "img" });
+  svg = svg.append(node("title").text(title));
+  for (const child of [...layout.charts, ...layout.graphics, ...legend]) svg = svg.append(child);
+  return renderToString(svg);
 }

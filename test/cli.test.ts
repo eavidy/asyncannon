@@ -41,7 +41,13 @@ test.each(["subprocess", "in-process", "in-process-gc"])(
       if (mode === "subprocess") args.push("--out", "override");
       execFileSync(process.execPath, args, { cwd: dir, timeout: 15_000 });
       const output = mode === "subprocess" ? join(dir, "override") : join(benchmarkDir, "results");
-      expect(readFileSync(join(output, "report.svg"), "utf8")).toContain("<svg");
+      const svg = readFileSync(join(output, "report.svg"), "utf8");
+      expect(svg).toContain("<svg");
+      expect(svg).toContain("Throughput by concurrency");
+      expect(svg).toContain("Latency distribution by stage");
+      expect(svg).toContain("CPU utilization");
+      expect(svg).toContain("ct-grid");
+      expect(svg).not.toMatch(/NaN|Infinity|foreignObject/);
       const manifest = JSON.parse(readFileSync(join(output, "manifest.json"), "utf8"));
       expect(manifest).toMatchObject({ benchName: "timer", mode, series: ["timer"] });
       const teardown = JSON.parse(readFileSync(join(benchmarkDir, "teardown.json"), "utf8"));

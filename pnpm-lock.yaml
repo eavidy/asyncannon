@@ -185,12 +185,12 @@ importers:
 
   .:
     dependencies:
+      chartist:
+        specifier: 2.4.0
+        version: 2.4.0
       commander:
         specifier: ^15.0.0
         version: 15.1.0
-      echarts:
-        specifier: ^6.1.0
-        version: 6.1.0
     devDependencies:
       '@changesets/cli':
         specifier: 3.2.0
@@ -860,6 +860,10 @@ packages:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
 
+  chartist@2.4.0:
+    resolution: {integrity: sha512-XC+exwQzdk3gyRyEf1nUZqfikQ89GpTDr8SvgybbtluWwwW/CwO9L4Q1jfquqCMut+I2Y40tJc/POu35xAV6ug==}
+    engines: {node: '>=14'}
+
   commander@15.1.0:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
     engines: {node: '>=22.12.0'}
@@ -867,9 +871,6 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
-
-  echarts@6.1.0:
-    resolution: {integrity: sha512-q0yaFPggC9FUdsWH4blavRWFmxdrIodbkoKNAjJudAI6CA9gNPxHtV2RcZNEepZVlk4yvBYkOkbk6HIVpIyHZA==}
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
@@ -1220,9 +1221,6 @@ packages:
     resolution: {integrity: sha512-jBrmx4lYmaC9k/mgPbylxs7kBUxHtD8256up+HjLaDFfXScKJQyil+SWXSvhAtT7XHo+yTVlpB81PGmHP8oLSQ==}
     engines: {node: ^20.0.0 || >=22.0.0}
 
-  tslib@2.3.0:
-    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
-
   tsx@4.23.16:
     resolution: {integrity: sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==}
     engines: {node: '>=18.0.0'}
@@ -1329,9 +1327,6 @@ packages:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
     hasBin: true
-
-  zrender@6.1.0:
-    resolution: {integrity: sha512-oEGMDB6pOP2S6OwRR4PdVv610zrjnA3Bh+JnSG12fYJlBKjtNAoEb5fSUoCOOINlH96I2fU38/A2UpRKs67xYQ==}
 
 snapshots:
 
@@ -1761,14 +1756,11 @@ snapshots:
 
   chai@6.3.0: {}
 
+  chartist@2.4.0: {}
+
   commander@15.1.0: {}
 
   detect-libc@2.1.2: {}
-
-  echarts@6.1.0:
-    dependencies:
-      tslib: 2.3.0
-      zrender: 6.1.0
 
   es-module-lexer@2.3.2: {}
 
@@ -1978,8 +1970,6 @@ snapshots:
 
   tinypool@2.2.0: {}
 
-  tslib@2.3.0: {}
-
   tsx@4.23.16:
     dependencies:
       esbuild: 0.28.2
@@ -2051,7 +2041,3 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   yaml@2.9.1: {}
-
-  zrender@6.1.0:
-    dependencies:
-      tslib: 2.3.0
