@@ -6,11 +6,9 @@ import {
   capitalize,
   CONTENT_WIDTH,
   errorRate,
-  FONT,
   format,
   formatRatio,
   MARGIN,
-  MUTED_COLOR,
   rankDescending,
   ROW_HEIGHT,
   type TableColumn,
@@ -45,7 +43,7 @@ export function environmentSection({ layout }: RenderContext, manifest: SvgRepor
   if (manifest.createdAt) rows.push(["Created", manifest.createdAt.replace("T", " ").replace(/\.\d+Z$/, " UTC")]);
 
   for (const [key, value] of rows) {
-    layout.text(key, { font: `bold 12px ${FONT}`, color: MUTED_COLOR });
+    layout.text(key, { bold: true });
     layout.text(value, { x: MARGIN + 72 });
     layout.top += 18;
   }
@@ -136,7 +134,7 @@ export function rankingTables(
     layout.top = rowTop;
     layout.text(`Stage #${stageIndex + 1} · concurrency ${stageConcurrencies[stageIndex]}`, {
       x: left,
-      font: `bold 12px ${FONT}`,
+      bold: true,
     });
     layout.top += ROW_HEIGHT;
     layout.table(
@@ -212,7 +210,7 @@ export function notesSection({ layout, options: { labels } }: RenderContext, not
     "Window boundaries prorate CPU and completion deltas. No coverage or no completions: N/A.",
   ];
   for (const line of lines) {
-    layout.text(line, { color: MUTED_COLOR });
+    layout.text(line);
     layout.top += ROW_HEIGHT - 4;
   }
 }

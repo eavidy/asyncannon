@@ -1,8 +1,9 @@
 import { node, type SceneNode } from "chartist";
 import { renderToString } from "chartist/server";
+import { seriesColor } from "./chart.ts";
 import { resolveSvgReportOptions, type SvgReportInput } from "./options.ts";
 import { createRenderContext } from "./context.ts";
-import { FONT, MARGIN, MUTED_COLOR, ReportLayout, seriesColor, WIDTH } from "./layout.ts";
+import { MARGIN, ReportLayout, WIDTH } from "./layout.ts";
 import { cpuSection, isInstantMetric, resourceSection, throughputSection, timelineSection } from "./charts.ts";
 import { environmentSection, latencySection, notesSection, summarySection } from "./tables.ts";
 import { distributionSection } from "./latency.ts";
@@ -44,7 +45,7 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
   });
 
   layout.top = 20;
-  layout.text(title, { font: `bold 20px ${FONT}` });
+  layout.text(title, { fontSize: 20, bold: true });
   layout.top += 28;
   const operationMetrics = options.metrics.filter((metric) => metric === "inFlight" || metric === "ops");
   const memoryMetrics = options.metrics.filter((metric) => isInstantMetric(metric) && metric !== "inFlight");
@@ -56,7 +57,6 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
     `Formal measurement only${
       hasTimeline ? "; resource timelines start at the end of warmup, dashed lines mark stage boundaries" : ""
     }.`,
-    { color: MUTED_COLOR },
   );
   layout.top += 24;
   if (sections.has("environment")) environmentSection(context, manifest);
@@ -94,13 +94,11 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
       const x = MARGIN + (i % 4) * ((WIDTH - 2 * MARGIN) / 4);
       const y = legendTop + Math.floor(i / 4) * 24;
       legend.push(node("rect", { x, y: y + 3, width: 12, height: 9, rx: 2, fill: colors[index] }));
-      legend.push(
-        node("text", { x: x + 19, y: y + 12, fill: MUTED_COLOR, "font-family": FONT, "font-size": 12 }).text(name),
-      );
+      legend.push(node("text", { x: x + 19, y: y + 12, "font-size": 12 }).text(name));
     });
   }
   let svg = node("svg", { width: WIDTH, height: layout.top, viewBox: `0 0 ${WIDTH} ${layout.top}`, role: "img" });
-  svg = svg.append(node("title").text(title)).append(node("rect", { width: WIDTH, height: layout.top, fill: "#fff" }));
+  svg = svg.append(node("title").text(title));
   for (const child of [...layout.charts, ...layout.graphics, ...legend]) svg = svg.append(child);
   return renderToString(svg);
 }

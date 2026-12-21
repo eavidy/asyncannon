@@ -1,20 +1,17 @@
 import { node, type SceneNode } from "chartist";
-import { type Axis, FONT, MUTED_COLOR, renderChart, type Series } from "./chart.ts";
-export { FONT, format, MUTED_COLOR } from "./chart.ts";
+import { type Axis, renderChart, type Series } from "./chart.ts";
+export { format } from "./chart.ts";
 
 export const WIDTH = 1200;
 export const MARGIN = 40;
 export const CONTENT_WIDTH = WIDTH - MARGIN * 2;
 export const CHART_HEIGHT = 220;
 export const ROW_HEIGHT = 22;
-export const TEXT_COLOR = "#0f172a";
 export const BETTER_HINT = { higher: "higher is better", lower: "lower is better" };
 
 export type Rect = { left: number; top: number; width: number; height: number };
 export type TableColumn = { title: string; width: number; align?: "left" | "right" };
 type TableRow = { cells: string[]; color: string };
-
-export const seriesColor = (index: number) => `hsl(${(215 + index * 137.508) % 360}, 65%, 40%)`;
 
 type Ranked<T> = { item: T; index: number; value: number | null; ratio: number | null };
 
@@ -52,29 +49,36 @@ export class ReportLayout {
   readonly graphics: SceneNode[] = [];
   readonly seriesNames = new Set<string>();
 
-  text(text: string, options: { x?: number; color?: string; font?: string; align?: "left" | "right" } = {}) {
-    const font = options.font ?? `12px ${FONT}`;
-    const match = /^(?:(bold|italic) )?(\d+)px (.*)$/.exec(font);
-    const size = Number(match?.[2] ?? 12);
+  text(
+    text: string,
+    options: {
+      x?: number;
+      color?: string;
+      fontSize?: number;
+      bold?: boolean;
+      italic?: boolean;
+      align?: "left" | "right";
+    } = {},
+  ) {
+    const size = options.fontSize ?? 12;
     this.graphics.push(
       node("text", {
         x: options.x ?? MARGIN,
         y: this.top + size,
-        fill: options.color ?? TEXT_COLOR,
-        "font-family": match?.[3] ?? FONT,
+        fill: options.color,
         "font-size": size,
-        "font-weight": match?.[1] === "bold" ? "bold" : undefined,
-        "font-style": match?.[1] === "italic" ? "italic" : undefined,
+        "font-weight": options.bold ? "bold" : undefined,
+        "font-style": options.italic ? "italic" : undefined,
         "text-anchor": options.align === "right" ? "end" : "start",
       }).text(text),
     );
   }
 
-  /** 标题，hint 以灰色右对齐显示在同一行。 */
+  /** 标题，hint 右对齐显示在同一行。 */
   heading(text: string, size = 15, hint?: string) {
     this.top += 8;
-    this.text(text, { font: `bold ${size}px ${FONT}` });
-    if (hint) this.text(hint, { x: WIDTH - MARGIN, align: "right", color: MUTED_COLOR, font: `italic 12px ${FONT}` });
+    this.text(text, { fontSize: size, bold: true });
+    if (hint) this.text(hint, { x: WIDTH - MARGIN, align: "right", italic: true });
     this.top += size + 12;
   }
 
@@ -85,9 +89,7 @@ export class ReportLayout {
       xs.push(column.align === "right" ? x + column.width : x);
       x += column.width;
     }
-    columns.forEach((column, i) =>
-      this.text(column.title, { x: xs[i], align: column.align, font: `bold 12px ${FONT}`, color: MUTED_COLOR }),
-    );
+    columns.forEach((column, i) => this.text(column.title, { x: xs[i], align: column.align, bold: true }));
     this.top += ROW_HEIGHT - 4;
     this.graphics.push(
       node("line", {
@@ -95,7 +97,7 @@ export class ReportLayout {
         y1: this.top,
         x2: Math.min(x, WIDTH - MARGIN),
         y2: this.top,
-        stroke: "#cbd5e1",
+        stroke: "currentColor",
       }),
     );
     this.top += 4;

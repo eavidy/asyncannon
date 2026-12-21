@@ -1,7 +1,7 @@
 import type { BarSeries } from "./chart.ts";
 import type { AnalyzedSampleGroup } from "asyncannon";
 import type { RenderContext } from "./context.ts";
-import { BETTER_HINT, CHART_HEIGHT, CONTENT_WIDTH, FONT, format, MARGIN, MUTED_COLOR } from "./layout.ts";
+import { BETTER_HINT, CHART_HEIGHT, CONTENT_WIDTH, format, MARGIN } from "./layout.ts";
 
 export type StackedBar = { segments: { value: number; shade: number }[]; total: number | null };
 
@@ -23,12 +23,9 @@ export function stackedSeries(
       itemStyle: {
         color: colors[index],
         opacity: 1 - (segment.shade / Math.max(1, shadeCount - 1)) * 0.6,
-        borderColor: "#fff",
-        borderWidth: 1.5,
       },
       label: {
         show: part === bar.segments.length - 1,
-        color: MUTED_COLOR,
         formatter: () => format(bar.total),
       },
       data: results.map((_, category) => (category === index ? segment.value : null)),
@@ -54,7 +51,7 @@ export function stageStackedBars(
   const largest = Math.max(0, ...known);
   const max = largest > 0 ? largest * 1.15 : 1;
   layout.heading(title, 15, `${unit} · ${BETTER_HINT.lower}`);
-  layout.text(`Segments (dark → light): ${segmentLabels.join(" / ")} · top = ${totalLabel}`, { color: MUTED_COLOR });
+  layout.text(`Segments (dark → light): ${segmentLabels.join(" / ")} · top = ${totalLabel}`);
   layout.top += 26;
 
   const top = layout.top;
@@ -66,7 +63,7 @@ export function stageStackedBars(
     layout.top = rowTop;
     layout.text(`Stage #${stage + 1} · concurrency ${stageConcurrencies[stage]}`, {
       x: left,
-      font: `bold 12px ${FONT}`,
+      bold: true,
     });
     const plotWidth = width - 60;
     layout.grid(
@@ -88,7 +85,7 @@ export function stageStackedBars(
     results.forEach((_, index) => {
       if (data[index]?.[stage]?.total != null) return;
       layout.top = rowTop + 28 + CHART_HEIGHT / 2;
-      layout.text("N/A", { x: left + 48 + (plotWidth * (index + 0.5)) / results.length - 12, color: MUTED_COLOR });
+      layout.text("N/A", { x: left + 48 + (plotWidth * (index + 0.5)) / results.length - 12 });
     });
   }
   layout.top = top + Math.ceil(stageCount / perRow) * rowHeight;

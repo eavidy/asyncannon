@@ -12,11 +12,9 @@ import {
   BETTER_HINT,
   CHART_HEIGHT,
   CONTENT_WIDTH,
-  FONT,
   format,
   formatRatio,
   MARGIN,
-  MUTED_COLOR,
   rankDescending,
   type Rect,
 } from "./layout.ts";
@@ -89,7 +87,7 @@ function stageBars(
     layout.top = rowTop;
     layout.text(`Stage #${stage + 1} · concurrency ${stageConcurrencies[stage]}`, {
       x: left,
-      font: `bold 12px ${FONT}`,
+      bold: true,
     });
     layout.grid(
       { left: left + axisWidth, top: rowTop + 40, width: plotWidth, height: CHART_HEIGHT },
@@ -106,7 +104,6 @@ function stageBars(
         itemStyle: { color: colors[series] },
         label: {
           show: true,
-          color: MUTED_COLOR,
           formatter: () => labels[stage][series],
         },
         data: results.map((_, category) => (category === series ? (stages[stage][series].value ?? null) : null)),
@@ -117,7 +114,6 @@ function stageBars(
       layout.top = rowTop + 40 + CHART_HEIGHT / 2;
       layout.text("N/A", {
         x: left + axisWidth + (plotWidth * (series + 0.5)) / results.length - 12,
-        color: MUTED_COLOR,
       });
     });
   }
@@ -184,9 +180,9 @@ function resourceBar(
   value: (index: number) => number | null,
 ) {
   layout.top = rect.top;
-  layout.text(title, { x: rect.left, font: `bold 15px ${FONT}` });
+  layout.text(title, { x: rect.left, fontSize: 15, bold: true });
   layout.top += 24;
-  layout.text(`${unit} · ${BETTER_HINT.lower}`, { x: rect.left, color: MUTED_COLOR });
+  layout.text(`${unit} · ${BETTER_HINT.lower}`, { x: rect.left });
   layout.grid(
     { left: rect.left + 52, top: rect.top + 48, width: rect.width - 64, height: rect.height },
     {
@@ -200,7 +196,7 @@ function resourceBar(
       type: "bar",
       barMaxWidth: 56,
       itemStyle: { color: colors[index] },
-      label: { show: true, formatter: () => format(value(index)), color: MUTED_COLOR },
+      label: { show: true, formatter: () => format(value(index)) },
       data: results.map((_, category) => (category === index ? value(index) : null)),
     })),
   );

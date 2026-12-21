@@ -1,6 +1,6 @@
 import type { RenderContext } from "./context.ts";
 import { LATENCY_LABELS } from "./options.ts";
-import { BETTER_HINT, CONTENT_WIDTH, FONT, format, MARGIN, MUTED_COLOR } from "./layout.ts";
+import { BETTER_HINT, CONTENT_WIDTH, format, MARGIN } from "./layout.ts";
 import { type StackedBar, stackedSeries } from "./stacked.ts";
 
 export function distributionSection(context: RenderContext) {
@@ -34,7 +34,6 @@ export function distributionSection(context: RenderContext) {
     `Segments (dark → light): ${points
       .map((point) => LATENCY_LABELS[point])
       .join(" / ")} · end = highest selected value`,
-    { color: MUTED_COLOR },
   );
   layout.top += 24;
   const rowHeight = 22;
@@ -51,7 +50,7 @@ export function distributionSection(context: RenderContext) {
     const range = highest - origin;
     const max = origin + (range > 0 ? range * 1.08 : Math.max(Math.abs(origin) * 0.05, 1));
     layout.text(`Stage #${stage + 1} · concurrency ${stageConcurrencies[stage]}`, {
-      font: `bold 12px ${FONT}`,
+      bold: true,
     });
     const top = layout.top + 20;
     const left = MARGIN + nameWidth;
@@ -76,7 +75,7 @@ export function distributionSection(context: RenderContext) {
     bars.forEach((bar, index) => {
       if (bar?.total != null) return;
       layout.top = top + (index + 0.5) * rowHeight - 6;
-      layout.text("N/A", { x: left + 8, color: MUTED_COLOR });
+      layout.text("N/A", { x: left + 8 });
     });
     layout.top = top + height + 32;
   }

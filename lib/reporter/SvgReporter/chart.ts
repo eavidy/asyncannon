@@ -1,9 +1,7 @@
+import { readFileSync } from "node:fs";
 import { fixedScaleAxis, lineChartConfig, node, type Layer, type SceneNode } from "chartist";
 import { applyStyles, toScene } from "chartist/server";
 import type { Rect } from "./layout.ts";
-
-export const FONT = "Arial, sans-serif";
-export const MUTED_COLOR = "#64748b";
 
 const numberFormatters = new Map<number, Intl.NumberFormat>();
 
@@ -31,8 +29,8 @@ export type BarSeries = {
   type: "bar";
   stack?: string;
   barMaxWidth: number;
-  itemStyle: { color: string; opacity?: number; borderColor?: string; borderWidth?: number };
-  label: { show: boolean; color: string; formatter: () => string };
+  itemStyle: { color: string; opacity?: number };
+  label: { show: boolean; formatter: () => string };
   data: (number | null)[];
 };
 export type LineSeries = {
@@ -49,19 +47,46 @@ export type Series = BarSeries | LineSeries;
 const AXIS_LEFT = 54;
 const AXIS_BOTTOM = 22;
 
-const chartStyles = `
-.ct-grid { stroke: #dbe3ed; stroke-width: 1; stroke-dasharray: 2 3; }
-.ct-label { fill: #64748b; font-family: Arial, sans-serif; font-size: 10px; }
-`;
+// Split alpha from the paint for SVG 1.1 renderers that do not support rgba().
+function svgPaint(property: "fill" | "stroke", value: string) {
+  const rgba = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([0-9.]+)\s*\)$/.exec(value);
+  return rgba
+    ? `${property}: rgb(${rgba.slice(1, 4).join(", ")}); ${property}-opacity: ${rgba[4]};`
+    : `${property}: ${value};`;
+}
 
-function label(text: string, x: number, y: number, color = MUTED_COLOR, anchor = "middle"): SceneNode[] {
-  return text
-    .split("\n")
-    .map((line, i) =>
-      node("text", { x, y: y + i * 12, fill: color, "text-anchor": anchor, "font-family": FONT, "font-size": 10 }).text(
-        line,
-      ),
-    );
+let defaults: { axes: string; palette: string[] } | undefined;
+function chartistDefaults() {
+  if (!defaults) {
+    const css = readFileSync(new URL(import.meta.resolve("chartist/styles.css")), "utf8");
+    let sample = node("svg").append(node("line").addClass("ct-grid")).append(node("text").addClass("ct-label"));
+    for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+      sample = sample.append(node("g").addClass(`ct-series-${letter}`).append(node("path").addClass("ct-line")));
+    }
+    const [grid, label, ...series] = applyStyles(sample, css).children;
+    defaults = {
+      axes: `
+.ct-grid { ${svgPaint("stroke", String(grid.attrs.stroke ?? "currentColor"))} stroke-width: ${grid.attrs["stroke-width"] ?? 1}; stroke-dasharray: ${grid.attrs["stroke-dasharray"] ?? "none"}; }
+.ct-label { ${svgPaint("fill", String(label.attrs.fill ?? "currentColor"))} font-size: 10px; }
+`,
+      palette: series.map((group) => String(group.children[0]?.attrs.stroke ?? "currentColor")),
+    };
+  }
+  return defaults;
+}
+
+/** Resolve Chartist's standard series colors for the custom marks, legend and tables. */
+export function seriesColor(index: number): string {
+  const { palette } = chartistDefaults();
+  return palette[index % palette.length];
+}
+
+function label(text: string, x: number, y: number, anchor = "middle"): SceneNode[] {
+  return text.split("\n").map((line, i) =>
+    node("text", { x, y: y + i * 12, "text-anchor": anchor, "font-size": 10 })
+      .addClass("ct-label")
+      .text(line),
+  );
 }
 
 function maxValue(axis: ValueAxis, dimension: "x" | "y", series: Series[], horizontal: boolean) {
@@ -140,10 +165,10 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
       if (yAxis.type === "category") {
         yAxis.data.forEach((name, i) => {
           const title = categoryName(name, yAxis.axisLabel?.width ?? 80);
-          annotations.push(...label(title, area.x1 - 8, y(yHigh - i - 0.5) + 3, MUTED_COLOR, "end"));
+          annotations.push(...label(title, area.x1 - 8, y(yHigh - i - 0.5) + 3, "end"));
         });
       } else if (yAxis.name) {
-        annotations.push(...label(yAxis.name, area.x1, area.y2 - 8, MUTED_COLOR, "start"));
+        annotations.push(...label(yAxis.name, area.x1, area.y2 - 8, "start"));
       }
 
       const stacks = new Map<string, number>();
@@ -204,7 +229,7 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
           const to = from + value;
           if (item.stack) stacks.set(key, to);
           if (to < origin) return;
-          const { color, opacity, borderColor, borderWidth } = item.itemStyle;
+          const { color, opacity } = item.itemStyle;
           const x0 = horizontal ? x(Math.max(origin, from)) : x(index + 0.5) - thickness / 2;
           const y0 = horizontal ? y(yHigh - index - 0.5) - thickness / 2 : y(to);
           const w = horizontal ? x(to) - x0 : thickness;
@@ -218,8 +243,6 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
                 height: h,
                 fill: color,
                 "fill-opacity": opacity,
-                stroke: borderColor,
-                "stroke-width": borderWidth,
               }),
             );
           if (item.label.show) {
@@ -229,7 +252,6 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
                 text,
                 horizontal ? x(to) + 6 : x(index + 0.5),
                 horizontal ? y(yHigh - index - 0.5) + 3 : y(to) - 5 - 12 * (text.split("\n").length - 1),
-                item.label.color,
                 horizontal ? "start" : "middle",
               ),
             );
@@ -250,7 +272,8 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
     },
   );
   const chart = toScene(config, { width: rect.width + AXIS_LEFT, height: rect.height + AXIS_BOTTOM });
-  const styled = applyStyles(chart, chartStyles);
+  // Inline the upstream defaults for standalone SVG; keep the existing label size.
+  const styled = applyStyles(chart, chartistDefaults().axes);
   // Chart coordinates include room for axes; the report rectangle describes the plot area itself.
   return styled.attr({ x: rect.left - AXIS_LEFT, y: rect.top, overflow: "visible" });
 }
