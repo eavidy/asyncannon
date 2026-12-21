@@ -31,13 +31,15 @@
     "format": "oxfmt",
     "test": "pnpm run build && vitest run",
     "prepack": "pnpm run build",
-    "check:publish": "pnpm publish --dry-run --no-git-checks"
+    "check:publish": "pnpm publish --dry-run --no-git-checks",
+    "release:version": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile"
   },
   "dependencies": {
     "commander": "^15.0.0",
     "echarts": "^6.1.0"
   },
   "devDependencies": {
+    "@changesets/cli": "3.2.0",
     "@types/node": "^26.6.12",
     "oxfmt": "^0.83.0",
     "tsx": "^4.23.16",
