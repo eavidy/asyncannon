@@ -200,8 +200,8 @@ await writeFile("summary.svg", await renderSvgString({ results, sections: ["summ
 
 除上述流程外，各环节也可单独使用：
 
-- `runConcurrencyBench`：并发执行器。`runConcurrencyBench({ concurrency, fn, intervalSample, collectorSuccess, collectorFailed, onProgress? })`
-  返回档位、计数与快照；收集器只需提供同步的 `push(sample)`，数组也可以。 成功与失败样本本身没有标志，应分别收集。
+- `runConcurrencyBench`：并发执行器。`runConcurrencyBench({ concurrency, fn, intervalSample, onOperateSuccess, onOperateFailed, onProgress? })`
+  返回档位、计数与快照；成功和失败样本分别传给对应的同步回调。
 - `openFileCollector(path)` / `writeFileSamples` / `readFileSamples` /
   `iterateFileSamples`：以二进制格式流式写入和读取样本。 文件收集器必须 `await close()` 或使用
   `await using`，否则末尾样本可能丢失。
@@ -221,8 +221,8 @@ const result = await runConcurrencyBench({
   warmupDuration: 50,
   fn: () => new Promise<void>((resolve) => setTimeout(resolve, 1)),
   intervalSample: 50,
-  collectorSuccess: success,
-  collectorFailed: failed,
+  onOperateSuccess: (sample) => success.push(sample),
+  onOperateFailed: (sample) => failed.push(sample),
 });
 console.log(result.stageSamples, success.length, failed.length);
 ```

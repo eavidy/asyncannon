@@ -37,8 +37,8 @@ export async function runItemInProcess(
       warmupDuration: config.warmupDuration,
       fn: (index) => run(context, setupInfo),
       intervalSample: config.intervalSample,
-      collectorSuccess: sampleCollector,
-      collectorFailed: { push: () => {} },
+      onOperateSuccess: (sample) => sampleCollector.push(sample),
+      onOperateFailed: () => {},
       onProgress: logger.progress,
     });
     logger.drain(result);

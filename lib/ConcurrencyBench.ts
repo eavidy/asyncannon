@@ -31,8 +31,8 @@ export type BenchItemRunConfig = BenchRunParams & {
    * CPU/内存快照按 intervalSample 指定的毫秒间隔采集，包含预热和最终排空
    */
   intervalSample?: number;
-  collectorSuccess: BenchSampleCollector;
-  collectorFailed: BenchSampleCollector;
+  onOperateSuccess(sample: ConcurrencyBenchSample): void;
+  onOperateFailed(sample: ConcurrencyBenchSample): void;
   /** 进度回调，省略时不输出任何日志。 */
   onProgress?: (event: ProgressEvent) => void;
 };
@@ -46,14 +46,14 @@ export interface BenchSampleCollector {
 }
 /**
  * 按配置顺序测量目标并发，正常情况下在最后一档停止补发、等待在途调用完成后返回。
- * 预热只使用第一档并发，结束时不排空；预热操作的结果不会传给收集器。
+ * 预热只使用第一档并发，结束时不排空；预热操作的结果不会传给样本回调。
  *
- * 正式操作按成功或失败分别向两个收集器投递 `[startTime, endTime]`，
+ * 正式操作按成功或失败分别向对应回调传递 `[startTime, endTime]`，
  * 时间单位为毫秒。操作失败不终止测量，也不会使返回的 Promise 拒绝。
  * 预热结束、每档开始（并发调整之后）和停止补发时会立即补采一次；定时器不随之重新对齐。
  *
- * 当前收集器异常仅记录日志并将目标并发设为 0，不会作为返回 Promise 的拒绝原因；
- * 后续档位仍可能恢复派发，排空期间的收集器异常可能导致等待无法完成。
+ * 样本回调抛出的异常仅记录日志并将目标并发设为 0，不会作为返回 Promise 的拒绝原因；
+ * 后续档位仍可能恢复派发，排空期间的样本回调异常可能导致等待无法完成。
  * 持续立即兑现或拒绝的 fn 可能使阶段计时器饥饿。
  * 调用方负责连接释放以及文件收集器的最终刷新和关闭。
  * @public
@@ -62,7 +62,7 @@ export async function runConcurrencyBench(
   options: BenchRunParams & BenchItemRunConfig,
 ): Promise<ConcurrencyBenchResultWithCPUAndMemory> {
   const benchRunParams = normalize(options);
-  const { fn, intervalSample, collectorSuccess, collectorFailed, onProgress } = options;
+  const { fn, intervalSample, onOperateSuccess, onOperateFailed, onProgress } = options;
   await fn(-1); // 测试调用
   const runner = new ConcurrencyRunner(fn);
 
@@ -108,11 +108,11 @@ export async function runConcurrencyBench(
           errorReported = true;
           onProgress?.({ type: "first-error", data: { error } });
         }
-        collectorFailed.push(value);
+        onOperateFailed(value);
       },
       onSampleSuccess: (value, index) => {
         if (index < warmupEndOperationIndex) return;
-        collectorSuccess.push(value);
+        onOperateSuccess(value);
       },
     });
     snapshot();
