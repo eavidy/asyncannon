@@ -21,10 +21,10 @@ jobs:
     outputs:
       mode: ${{ steps.changesets.outputs.mode }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: pnpm/setup@v3.1.2
+      - uses: pnpm/setup@v3
         with:
           require-lockfile: true
       - uses: changesets/action/select-mode@v2.2.0
@@ -39,10 +39,10 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: pnpm/setup@v3.1.2
+      - uses: pnpm/setup@v3
         with:
           require-lockfile: true
       - uses: changesets/action/version@v2.2.0
@@ -67,10 +67,10 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: pnpm/setup@v3.1.2
+      - uses: pnpm/setup@v3
         with:
           require-lockfile: true
       - name: Determine release tag
@@ -95,7 +95,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v6
       - name: Push release tag
         env:
           RELEASE_TAG: ${{ needs.publish.outputs.tag }}
