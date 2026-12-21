@@ -330,8 +330,14 @@ pnpm check:fmt
 pnpm check:publish
 ```
 
-`pnpm check:publish` 构建并预演发布，不上传到 npm。正式发布时，更新包版本并推送提交，在 GitHub 的 **Actions → Publish → Run workflow** 中选择要发布的分支。工作流从包版本确定标签（例如 `v0.1.0`），确认远端没有同名标签后发布 npm；只有 npm 发布成功才会为本次发布的提交创建标签并推送到 GitHub。
+`pnpm check:publish` 构建并预演发布，不上传到 npm。
 
-如果 npm 已发布成功但推送标签失败，先检查 GitHub 标签规则和权限，再为该次发布的提交补推标签；不要重新发布同一个 npm 版本。
+### 自动发版
 
-在 npm 的包设置中配置 GitHub Actions Trusted Publisher：填实际 GitHub 仓库所有者、仓库名和工作流文件名 `publish.yml`。如果 npm 上还没有这个包，先在已登录的交互式终端从本仓库运行 `pnpm publish` 完成首次发布，再配置 Trusted Publisher。
+1. 对需要发版的改动执行 `pnpm exec changeset`，选择 patch、minor 或 major 并填写变更说明。把生成的 `.changeset/*.md` 与代码一起提交；不需要发布的改动不用添加。
+2. 合并到 `main` 后，Changesets 会创建或更新发版 PR，调整包版本和变更日志。检查并合并该 PR，不用手改版本或提前打 tag。若 GitHub 提示机器人发版 PR 的 CI 等待批准，请在 PR 上批准运行后再合并。
+3. 发版 PR 合并后，工作流会检查 npm 是否已有该版本。待发布时先跑 CI，再用 pnpm 12 发布。npm 成功后，工作流才给该次发布提交推送 `v<版本号>` 标签（如 `v0.2.1`）。已发布的版本不会重复发布。
+
+首次启用前，在 GitHub 仓库的 **Settings → Actions → General** 勾选 **Allow GitHub Actions to create and approve pull requests**。在 npm 的 `asyncannon` 包设置中配置 GitHub Actions Trusted Publisher，仓库为 `eavidy/asyncannon`，工作流文件为 `publish.yml`，允许 npm publish。保留现有工作流文件名，不需要添加 `NPM_TOKEN`。
+
+如需重试，可以在 GitHub **Actions → Publish** 中重跑失败的工作流。若只有推送标签失败，先检查 GitHub 标签规则，再在原运行中选择 **Re-run failed jobs**，只重试失败的步骤。若需手动补标签，请指向**那次发布的提交**，不要重新发布或给最新提交补打标签。
