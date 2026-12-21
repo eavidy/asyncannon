@@ -21,13 +21,13 @@ jobs:
     outputs:
       mode: ${{ steps.changesets.outputs.mode }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@v3.1.2
         with:
           require-lockfile: true
-      - uses: changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+      - uses: changesets/action/select-mode@v2.2.0
         id: changesets
 
   version:
@@ -39,15 +39,14 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@v3.1.2
         with:
           require-lockfile: true
-      - uses: changesets/action/version@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+      - uses: changesets/action/version@v2.2.0
         with:
-          script: pnpm run release:version
           pr-title: "chore: version asyncannon"
           commit-message: "chore: version asyncannon"
 
@@ -68,10 +67,10 @@ jobs:
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@v3.1.2
         with:
           require-lockfile: true
       - name: Determine release tag
@@ -96,7 +95,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@v6.1.0
       - name: Push release tag
         env:
           RELEASE_TAG: ${{ needs.publish.outputs.tag }}

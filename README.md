@@ -335,7 +335,7 @@ pnpm check:publish
 ### 自动发版
 
 1. 对需要发版的改动执行 `pnpm exec changeset`，选择 patch、minor 或 major 并填写变更说明。把生成的 `.changeset/*.md` 与代码一起提交；不需要发布的改动不用添加。
-2. 合并到 `main` 后，Changesets 会创建或更新发版 PR，调整包版本和变更日志，并同步锁文件。检查并合并该 PR，不用手改版本或提前打 tag。若 GitHub 提示机器人发版 PR 的 CI 等待批准，请在 PR 上批准运行后再合并。
+2. 合并到 `main` 后，Changesets 会创建或更新发版 PR，调整包版本和变更日志。检查并合并该 PR，不用手改版本或提前打 tag。若 GitHub 提示机器人发版 PR 的 CI 等待批准，请在 PR 上批准运行后再合并。
 3. 发版 PR 合并后，工作流会检查 npm 是否已有该版本。待发布时先跑 CI，再用 pnpm 12 发布。npm 成功后，工作流才给该次发布提交推送 `v<版本号>` 标签（如 `v0.2.1`）。已发布的版本不会重复发布。
 
 首次启用前，在 GitHub 仓库的 **Settings → Actions → General** 勾选 **Allow GitHub Actions to create and approve pull requests**。在 npm 的 `asyncannon` 包设置中配置 GitHub Actions Trusted Publisher，仓库为 `eavidy/asyncannon`，工作流文件为 `publish.yml`，允许 npm publish。保留现有工作流文件名，不需要添加 `NPM_TOKEN`。

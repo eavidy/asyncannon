@@ -31,8 +31,7 @@
     "format": "oxfmt",
     "test": "pnpm run build && vitest run",
     "prepack": "pnpm run build",
-    "check:publish": "pnpm publish --dry-run --no-git-checks",
-    "release:version": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile"
+    "check:publish": "pnpm publish --dry-run --no-git-checks"
   },
   "dependencies": {
     "commander": "^15.0.0",
