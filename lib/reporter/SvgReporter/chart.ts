@@ -1,7 +1,21 @@
 import { fixedScaleAxis, lineChartConfig, node, type Layer, type SceneNode } from "chartist";
 import { applyStyles, toScene } from "chartist/server";
 import type { Rect } from "./layout.ts";
-import { FONT, format, MUTED_COLOR } from "./theme.ts";
+
+export const FONT = "Arial, sans-serif";
+export const MUTED_COLOR = "#64748b";
+
+const numberFormatters = new Map<number, Intl.NumberFormat>();
+
+export function format(value: number | null | undefined, digits = 2): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "N/A";
+  let formatter = numberFormatters.get(digits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: digits });
+    numberFormatters.set(digits, formatter);
+  }
+  return formatter.format(value);
+}
 
 type CategoryAxis = { type: "category"; data: string[]; axisLabel?: { width?: number } };
 type ValueAxis = {

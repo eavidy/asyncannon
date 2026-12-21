@@ -1,7 +1,6 @@
 import { node, type SceneNode } from "chartist";
-import { type Axis, renderChart, type Series } from "./chart.ts";
-import { FONT, MUTED_COLOR } from "./theme.ts";
-export { FONT, format, MUTED_COLOR } from "./theme.ts";
+import { type Axis, FONT, MUTED_COLOR, renderChart, type Series } from "./chart.ts";
+export { FONT, format, MUTED_COLOR } from "./chart.ts";
 
 export const WIDTH = 1200;
 export const MARGIN = 40;
