@@ -1,6 +1,6 @@
 {
   "name": "asyncannon",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Run concurrent async benchmarks and generate SVG performance reports.",
   "license": "MIT",
   "repository": {

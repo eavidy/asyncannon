@@ -1,5 +1,11 @@
 # asyncannon
 
+## 0.3.1
+
+### Patch Changes
+
+- 32f5b1e: Give SVG reports a white background and automatically assign distinct colors shared by each series' legend, charts, and tables.
+
 ## 0.3.0
 
 ### Minor Changes
