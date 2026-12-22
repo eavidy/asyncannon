@@ -1,6 +1,5 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, vi } from "vitest";
@@ -22,10 +21,9 @@ const cases: { label: string; options: BenchRunInProcessOptions | BenchRunInSubp
     options: {
       mode: "subprocess",
       modulePath,
-      // spawn cannot launch pnpm's .cmd shim directly on Windows.
-      ...(process.platform === "win32"
-        ? { runtime: process.execPath, runtimeArgs: [createRequire(import.meta.url).resolve("tsx/cli")] }
-        : { runtime: "tsx" }),
+      // Invoke the installed CLI directly so editor runs do not need node_modules/.bin on PATH.
+      runtime: process.execPath,
+      runtimeArgs: [createRequire(import.meta.url).resolve("tsx/cli")],
     },
   },
 ];
@@ -54,7 +52,9 @@ test("passes the suite options to the in-process runner and records manifest met
 test.each(cases)(
   "writes benchmark results from $label",
   async ({ options }) => {
-    const dir = await mkdtemp(join(tmpdir(), "asyncannon-suite-test-"));
+    const tempRoot = join(import.meta.dirname, "temp");
+    await mkdir(tempRoot, { recursive: true });
+    const dir = await mkdtemp(join(tempRoot, `${options.mode}-`));
     const resultDir = join(dir, "results");
     const observation = join(dir, "observation.json");
     vi.stubEnv("ASYNCANNON_TEST_TIMER_OBSERVATION", observation);
@@ -91,7 +91,6 @@ test.each(cases)(
       else expect(pid).toBe(process.pid);
     } finally {
       vi.unstubAllEnvs();
-      await rm(dir, { recursive: true, force: true });
     }
   },
   15_000,
