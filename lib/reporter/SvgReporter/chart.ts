@@ -55,30 +55,36 @@ function svgPaint(property: "fill" | "stroke", value: string) {
     : `${property}: ${value};`;
 }
 
-let defaults: { axes: string; palette: string[] } | undefined;
-function chartistDefaults() {
-  if (!defaults) {
+let axisStyles: string | undefined;
+function chartistAxisStyles() {
+  if (axisStyles === undefined) {
     const css = readFileSync(new URL(import.meta.resolve("chartist/styles.css")), "utf8");
-    let sample = node("svg").append(node("line").addClass("ct-grid")).append(node("text").addClass("ct-label"));
-    for (const letter of "abcdefghijklmnopqrstuvwxyz") {
-      sample = sample.append(node("g").addClass(`ct-series-${letter}`).append(node("path").addClass("ct-line")));
-    }
-    const [grid, label, ...series] = applyStyles(sample, css).children;
-    defaults = {
-      axes: `
+    const sample = node("svg").append(node("line").addClass("ct-grid")).append(node("text").addClass("ct-label"));
+    const [grid, label] = applyStyles(sample, css).children;
+    axisStyles = `
 .ct-grid { ${svgPaint("stroke", String(grid.attrs.stroke ?? "currentColor"))} stroke-width: ${grid.attrs["stroke-width"] ?? 1}; stroke-dasharray: ${grid.attrs["stroke-dasharray"] ?? "none"}; }
 .ct-label { ${svgPaint("fill", String(label.attrs.fill ?? "currentColor"))} font-size: 10px; }
-`,
-      palette: series.map((group) => String(group.children[0]?.attrs.stroke ?? "currentColor")),
-    };
+`;
   }
-  return defaults;
+  return axisStyles;
 }
 
-/** Resolve Chartist's standard series colors for the custom marks, legend and tables. */
+/** Assign a stable series color for the chart marks, legend and tables. */
 export function seriesColor(index: number): string {
-  const { palette } = chartistDefaults();
-  return palette[index % palette.length];
+  // Step by the golden angle to spread successive colors across the hue wheel.
+  const hue = (215 + index * 137.508) % 360;
+  const saturation = 0.72;
+  const lightness = 0.28;
+  const amplitude = saturation * lightness;
+  // Convert HSL to hex for standalone SVG renderers without HSL support.
+  const rgb = [0, 8, 4].map((offset) => {
+    const sector = (offset + hue / 30) % 12;
+    const channel = lightness - amplitude * Math.max(-1, Math.min(sector - 3, 9 - sector, 1));
+    return Math.round(channel * 255)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${rgb.join("")}`;
 }
 
 function label(text: string, x: number, y: number, anchor = "middle"): SceneNode[] {
@@ -273,7 +279,7 @@ export function renderChart(rect: Rect, xAxis: Axis, yAxis: Axis, series: Series
   );
   const chart = toScene(config, { width: rect.width + AXIS_LEFT, height: rect.height + AXIS_BOTTOM });
   // Inline the upstream defaults for standalone SVG; keep the existing label size.
-  const styled = applyStyles(chart, chartistDefaults().axes);
+  const styled = applyStyles(chart, chartistAxisStyles());
   // Chart coordinates include room for axes; the report rectangle describes the plot area itself.
   return styled.attr({ x: rect.left - AXIS_LEFT, y: rect.top, overflow: "visible" });
 }

@@ -97,8 +97,9 @@ export async function renderSvgString(input: Omit<SvgReportInput, "path">): Prom
       legend.push(node("text", { x: x + 19, y: y + 12, "font-size": 12 }).text(name));
     });
   }
-  let svg = node("svg", { width: WIDTH, height: layout.top, viewBox: `0 0 ${WIDTH} ${layout.top}`, role: "img" });
-  svg = svg.append(node("title").text(title));
+  let svg = node("svg", { width: WIDTH, height: layout.top, viewBox: `0 0 ${WIDTH} ${layout.top}`, role: "img" })
+    .append(node("title").text(title))
+    .append(node("rect", { width: WIDTH, height: layout.top, fill: "#fff" }));
   for (const child of [...layout.charts, ...layout.graphics, ...legend]) svg = svg.append(child);
   return renderToString(svg);
 }
